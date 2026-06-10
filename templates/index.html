@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SnapAttend Identity</title>
+    
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- React & ReactDOM (UMD via CDN) -->
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    
+    <!-- Babel for in-browser JSX parsing -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    
+    <!-- Three.js & Vanta for Background -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r134/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/vanta@latest/dist/vanta.net.min.js"></script>
+
+    <!-- Inter Font -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['Inter', 'sans-serif'] },
+                    colors: { 
+                        primary: '#00f2fe', 
+                        secondary: '#4facfe',
+                        darkBg: '#0B0F19'
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body { margin: 0; overflow: hidden; background-color: #0B0F19; }
+        
+        @keyframes fadeIn { 
+            from { opacity: 0; } 
+            to { opacity: 1; } 
+        }
+        @keyframes slideUp { 
+            from { opacity: 0; transform: translateY(20px); } 
+            to { opacity: 1; transform: translateY(0); } 
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent; 
+            margin-block: 20px;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.2); 
+            border-radius: 10px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(255, 255, 255, 0.3); 
+        }
+    </style>
+</head>
+<body>
+    <!-- React Root -->
+    <div id="root"></div>
+
+    {% raw %}
+    <script type="text/babel">
+        const { useState, useEffect, useRef } = React;
+
+        function App() {
+            const [view, setView] = useState('landing'); // 'landing' or 'scanner'
+            const [mode, setMode] = useState('Student Mode'); // 'Student Mode' or 'Faculty Mode'
+            
+            const vantaRef = useRef(null);
+            const [vantaEffect, setVantaEffect] = useState(null);
+            const [time, setTime] = useState(new Date());
+
+            // 1. Live Clock
+            useEffect(() => {
+                const timer = setInterval(() => setTime(new Date()), 1000);
+                return () => clearInterval(timer);
+            }, []);
+
+            // 2. Vanta Network Background Setup
+            useEffect(() => {
+                if (!vantaEffect && window.VANTA && vantaRef.current) {
+                    setVantaEffect(VANTA.NET({
+                        el: vantaRef.current,
+                        mouseControls: true,
+                        touchControls: true,
+                        gyroControls: false,
+                        minHeight: 200.00,
+                        minWidth: 200.00,
+                        scale: 1.00,
+                        scaleMobile: 1.00,
+                        color: 0x00f2fe, 
+                        backgroundColor: 0x0B0F19,
+                        points: 12.00,
+                        maxDistance: 22.00,
+                        spacing: 18.00
+                    }));
+                }
+                return () => {
+                    if (vantaEffect) vantaEffect.destroy();
+                }
+            }, [vantaEffect]);
+
+            // Strings for dates
+            const timeStr = time.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+            const dateStr = time.toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
+
+            const goScanner = (selectedMode) => {
+                setMode(selectedMode);
+                setView('scanner');
+                // Optional: Adjust background color for faculty vs student visual feedback
+                if(vantaEffect) {
+                    vantaEffect.setOptions({ color: selectedMode === 'Faculty Mode' ? 0xff7675 : 0x00f2fe });
+                }
+            };
+
+            const goHome = () => {
+                setView('landing');
+                if(vantaEffect) {
+                    vantaEffect.setOptions({ color: 0x00f2fe });
+                }
+            };
+
+            return (
+                <div ref={vantaRef} className="w-screen h-screen text-white flex flex-col font-sans">
+                    
+                    {/* 2. Top Navigation Bar */}
+                    <nav className="absolute top-0 w-full flex justify-between items-center px-8 py-6 z-20">
+                        <div className="flex items-center gap-3">
+                            <svg className="w-8 h-8 text-gray-200" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.5" d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+                            </svg>
+                            <span className="text-gray-200 font-semibold text-lg tracking-wide">Institution Portal</span>
+                        </div>
+                        <a href="/login" className="px-5 py-2.5 border border-cyan-400 text-cyan-400 rounded-lg hover:bg-cyan-400/10 hover:shadow-[0_0_15px_rgba(34,211,238,0.4)] transition-all font-medium text-sm">
+                            Admin Portal
+                        </a>
+                    </nav>
+
+                    {/* Content Router */}
+                    <div className="flex-1 flex flex-col items-center justify-center relative z-10 w-full px-4 mt-8">
+                        {view === 'landing' ? (
+                            <LandingView timeStr={timeStr} dateStr={dateStr} goScanner={goScanner} />
+                        ) : (
+                            <ScannerView mode={mode} goHome={goHome} />
+                        )}
+                    </div>
+
+                    {/* 5. Bottom Footer */}
+                    <footer className="absolute bottom-6 left-8 z-20 flex items-center gap-3">
+                        <span className="w-2.5 h-2.5 bg-green-500 rounded-full animate-pulse shadow-[0_0_8px_rgba(34,197,94,0.8)]"></span>
+                        <span className="text-gray-400 text-sm font-medium tracking-wide">Camera Online & System Ready</span>
+                    </footer>
+
+                </div>
+            );
+        }
+
+        // --- LANDING VIEW ---
+        function LandingView({ timeStr, dateStr, goScanner }) {
+            return (
+                <div className="flex flex-col items-center w-full animate-[fadeIn_0.6s_ease-out]">
+                    
+                    {/* 3. Center Header Section */}
+                    <div className="text-center mb-16">
+                        <h1 className="text-4xl md:text-5xl lg:text-7xl font-extrabold text-cyan-400 tracking-[0.15em] mb-4 uppercase drop-shadow-[0_0_20px_rgba(34,211,238,0.5)]">
+                            SNAPATTEND IDENTITY
+                        </h1>
+                        <div className="flex flex-col items-center gap-1 mt-6">
+                            <span className="text-3xl md:text-4xl font-semibold text-gray-100 tracking-wider hidden md:block">{timeStr}</span>
+                            <span className="text-lg md:text-xl text-gray-400 font-medium">{dateStr}</span>
+                        </div>
+                    </div>
+
+                    {/* 4. Main Interaction Cards */}
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-8 w-full max-w-4xl px-4">
+                        
+                        {/* Card 1: Student Check-In */}
+                        <div 
+                            onClick={() => goScanner('Student Mode')}
+                            className="group flex flex-col items-center justify-center h-64 md:h-80 bg-slate-800/40 rounded-xl border border-slate-700 backdrop-blur-md cursor-pointer transition-all duration-300 hover:-translate-y-2 hover:shadow-[0_0_35px_rgba(34,211,238,0.25)] hover:border-cyan-500/50"
+                        >
+                            <svg className="w-20 h-20 text-cyan-400 drop-shadow-[0_0_12px_rgba(34,211,238,0.8)] mb-6 transition-transform group-hover:scale-110" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.5" d="M12 14l9-5-9-5-9 5 9 5z"></path>
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.5" d="M12 14l6.16-3.422a12.083 12.083 0 01.665 6.479A11.952 11.952 0 0012 20.055a11.952 11.952 0 00-6.824-2.998 12.078 12.078 0 01.665-6.479L12 14z"></path>
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.5" d="M12 14v7"></path>
+                            </svg>
+                            <span className="text-2xl font-bold text-white tracking-wide">Student Check-In</span>
+                        </div>
+
+                        {/* Card 2: Faculty Check-In */}
+                        <div 
+                            onClick={() => goScanner('Faculty Mode')}
+                            className="group flex flex-col items-center justify-center h-64 md:h-80 bg-slate-800/40 rounded-xl border border-slate-700 backdrop-blur-md cursor-pointer transition-all duration-300 hover:-translate-y-2 hover:shadow-[0_0_35px_rgba(34,211,238,0.25)] hover:border-cyan-500/50"
+                        >
+                            <svg className="w-20 h-20 text-cyan-400 drop-shadow-[0_0_12px_rgba(34,211,238,0.8)] mb-6 transition-transform group-hover:scale-110" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.5" d="M10 21h4v-2M15 15h2a2 2 0 002-2v-4a2 2 0 00-2-2H7a2 2 0 00-2 2v4a2 2 0 002 2h2"></path>
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.5" d="M9 3h6v4H9z"></path>
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.5" d="M12 15v4"></path>
+                            </svg>
+                            <span className="text-2xl font-bold text-white tracking-wide">Faculty Check-In</span>
+                        </div>
+                        
+                    </div>
+                </div>
+            );
+        }
+
+        // --- SCANNER VIEW (Preserved logic in React) ---
+        function ScannerView({ mode, goHome }) {
+            const videoRef = useRef(null);
+            const canvasRef = useRef(null);
+            const [statusHtml, setStatusHtml] = useState('');
+            const streamRef = useRef(null);
+            
+            const isFaculty = mode === 'Faculty Mode';
+            const badgeColor = isFaculty ? 'text-red-400 bg-red-400/10 border-red-400/30' : 'text-cyan-400 bg-cyan-400/10 border-cyan-400/30';
+            const btnColor = isFaculty ? 'from-red-500 to-rose-600 shadow-red-500/30' : 'from-cyan-500 to-blue-600 shadow-cyan-500/30';
+
+            useEffect(() => {
+                navigator.mediaDevices.getUserMedia({ video: { facingMode: "user" } })
+                    .then(s => { 
+                        streamRef.current = s;
+                        if(videoRef.current) videoRef.current.srcObject = s; 
+                    })
+                    .catch(err => { 
+                        setStatusHtml("<span style='color: #ef4444;'>Camera access denied. Please allow camera permissions.</span>");
+                    });
+
+                return () => {
+                    if(streamRef.current) {
+                        streamRef.current.getTracks().forEach(track => track.stop());
+                    }
+                };
+            }, []);
+
+            const captureImage = () => {
+                const canvas = canvasRef.current;
+                const video = videoRef.current;
+                if(!canvas || !video) return null;
+                const context = canvas.getContext('2d');
+                canvas.width = video.videoWidth;
+                canvas.height = video.videoHeight;
+                context.drawImage(video, 0, 0, canvas.width, canvas.height);
+                return canvas.toDataURL('image/jpeg');
+            };
+
+            const markAttendance = async () => {
+                setStatusHtml("<span class='text-cyan-400 font-semibold'>Analyzing biometrics... ⏳</span>");
+                const imageBase64 = captureImage();
+                if(!imageBase64) return;
+
+                try {
+                    const response = await fetch('/mark_attendance', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ image: imageBase64, mode: mode })
+                    });
+                    const result = await response.json();
+                    
+                    if(response.ok) {
+                        const bColor = isFaculty ? 'border-red-400/40' : 'border-cyan-400/40';
+                        const tColor = isFaculty ? 'text-red-400' : 'text-cyan-400';
+                        
+                        setStatusHtml(`
+                            <div class="mt-5 p-5 bg-black/40 rounded-xl border ${bColor} text-left shadow-[inset_0_0_20px_rgba(0,0,0,0.5)]">
+                                <div class="${tColor} text-lg mb-1 flex items-center gap-2">
+                                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>
+                                    <span>${result.message}</span>
+                                </div>
+                                <div class="text-white text-2xl mt-2 font-extrabold tracking-wide">${result.student.name}</div>
+                                <div class="text-gray-400 text-sm mt-2 flex justify-between">
+                                    <span>ID: <b class="text-white">${result.student.roll_number}</b></span> 
+                                    <span>Dept: <b class="text-white">${result.student.department}</b></span>
+                                </div>
+                            </div>
+                        `);
+                    } else {
+                        setStatusHtml(`
+                            <div class="mt-4 text-red-400 text-center bg-red-400/10 p-3 rounded-xl border border-red-400/20">
+                                <b class="block mb-1">Authentication Failed</b>${result.error}
+                            </div>
+                        `);
+                    }
+                } catch(e) {
+                    setStatusHtml(`<span class='text-red-400 mt-4 block font-semibold text-center'>❌ Connection Error</span>`);
+                }
+            };
+
+            return (
+                <div className="bg-slate-900/60 backdrop-blur-xl border border-white/10 w-full max-w-md p-8 flex flex-col items-center relative rounded-3xl shadow-[0_20px_50px_rgba(0,0,0,0.5)] animate-[slideUp_0.4s_ease-out] overflow-y-auto max-h-[85vh] overflow-x-hidden">
+                    <button onClick={goHome} className="absolute top-4 left-4 w-10 h-10 flex items-center justify-center bg-white/5 border border-white/10 rounded-full hover:bg-white/10 hover:scale-110 transition-all text-xl">&larr;</button>
+                    
+                    <div className="w-full text-center mb-6 pt-2">
+                        <span className={`inline-block px-4 py-1.5 rounded-full text-xs font-bold uppercase tracking-wider border ${badgeColor} mb-4`}>
+                            {mode}
+                        </span>
+                        <h2 className="text-2xl font-bold tracking-wide">Biometric Scan</h2>
+                        <p className="text-gray-400 text-sm mt-1">Position your face securely in the frame.</p>
+                    </div>
+
+                    <video ref={videoRef} autoPlay playsInline className="w-full rounded-xl shadow-[0_10px_30px_rgba(0,0,0,0.5)] border-2 border-white/5 bg-black h-64 object-cover" />
+                    <canvas ref={canvasRef} style={{ display: 'none' }} />
+
+                    <button 
+                        onClick={markAttendance}
+                        className={`w-full mt-8 py-4 rounded-xl font-bold uppercase tracking-wider text-white bg-gradient-to-r ${btnColor} hover:scale-105 transition-all shadow-lg`}
+                    >
+                        Verify Identity
+                    </button>
+
+                    <div className="w-full mt-2 min-h-[80px]" dangerouslySetInnerHTML={{ __html: statusHtml }} />
+                    
+                    {statusHtml && !statusHtml.includes('Analyzing') && (
+                        <button 
+                            onClick={() => setStatusHtml('')}
+                            className="mt-4 px-6 py-3 w-full border border-slate-600 text-slate-300 font-semibold rounded-xl text-sm transition-all hover:bg-slate-800 hover:text-white hover:border-slate-500 shadow-md"
+                        >
+                            Scan Another {isFaculty ? 'Faculty' : 'Student'}
+                        </button>
+                    )}
+                </div>
+            );
+        }
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+    {% endraw %}
+</body>
+</html>

@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Admin Dashboard</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600&display=swap" rel="stylesheet">
+    <style>
+        body { 
+            font-family: 'Poppins', sans-serif; 
+            background: #1a2035; 
+            color: white; 
+            padding: 40px; 
+            margin: 0; 
+        }
+        .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 30px; }
+        .btn-register { background: #55efc4; color: #2d3436; padding: 12px 24px; text-decoration: none; border-radius: 8px; font-weight: bold; transition: 0.3s; }
+        .btn-register:hover { background: #00b894; box-shadow: 0 4px 15px rgba(85, 239, 196, 0.4); }
+        .btn-logout { background: #ff7675; color: white; padding: 12px 24px; text-decoration: none; border-radius: 8px; font-weight: bold; transition: 0.3s; }
+        .btn-logout:hover { background: #d63031; box-shadow: 0 4px 15px rgba(255, 118, 117, 0.4); }
+        .grid-container { 
+            display: grid; 
+            grid-template-columns: 1fr 1fr; 
+            gap: 30px; 
+        }
+        @media (max-width: 900px) {
+            .grid-container {
+                grid-template-columns: 1fr;
+            }
+        }
+        .table-container { 
+            background: #202940; 
+            padding: 20px; 
+            border-radius: 16px; 
+            border: 1px solid rgba(255,255,255,0.05); 
+            height: 400px; 
+            overflow-y: auto; 
+            overflow-x: auto; /* Side Scroll */
+            box-shadow: 0 8px 16px rgba(0,0,0,0.2);
+        }
+        table { width: 100%; border-collapse: collapse; text-align: left; }
+        th, td { padding: 12px; border-bottom: 1px solid rgba(255,255,255,0.05); white-space: nowrap; }
+        th { color: #a29bfe; text-transform: uppercase; font-size: 0.85rem; letter-spacing: 1px; position: sticky; top: 0; background: #202940; z-index: 10; }
+        tr:hover { background: rgba(255,255,255,0.02); }
+        
+        /* Action Buttons */
+        .btn-delete { background: #ff4757; color: white; border: none; padding: 6px 12px; border-radius: 4px; cursor: pointer; font-family: 'Poppins'; font-size: 0.8rem; transition: 0.2s; }
+        .btn-delete:hover { background: #ff6b81; }
+        .btn-edit { background: transparent; color: #00f2fe; border: 1px solid #00f2fe; padding: 6px 12px; border-radius: 4px; cursor: pointer; font-family: 'Poppins'; font-size: 0.8rem; transition: 0.2s; }
+        .btn-edit:hover { background: rgba(0, 242, 254, 0.1); }
+        .btn-save { background: transparent; color: #55efc4; border: 1px solid #55efc4; padding: 6px 12px; border-radius: 4px; cursor: pointer; font-family: 'Poppins'; font-size: 0.8rem; transition: 0.2s; }
+        .btn-save:hover { background: rgba(85, 239, 196, 0.1); }
+        .btn-cancel { background: transparent; color: #b2bec3; border: 1px solid #b2bec3; padding: 6px 12px; border-radius: 4px; cursor: pointer; font-family: 'Poppins'; font-size: 0.8rem; transition: 0.2s; }
+        .btn-cancel:hover { background: rgba(178, 190, 195, 0.1); }
+
+        /* Editing States */
+        .editing-row {
+            background-color: rgba(51, 65, 85, 0.8) !important;
+            box-shadow: inset 0 0 10px rgba(0, 242, 254, 0.3);
+        }
+        .editing-row td {
+            border-bottom: 1px solid rgba(0, 242, 254, 0.5);
+        }
+        .edit-input {
+            background: rgba(0,0,0,0.3);
+            border: 1px solid rgba(255,255,255,0.2);
+            color: white;
+            padding: 6px 8px;
+            border-radius: 4px;
+            font-family: 'Poppins';
+            font-size: 0.85rem;
+            width: 100%;
+            min-width: 120px;
+            box-sizing: border-box;
+            outline: none;
+            transition: 0.2s;
+        }
+        .edit-input:focus { border-color: #00f2fe; }
+
+        .panel-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+        .panel-title { margin: 0; color: #74b9ff; font-size: 1.2rem; }
+        
+        .export-controls { display: flex; gap: 10px; }
+        .date-input { padding: 8px; border-radius: 6px; border: 1px solid rgba(255,255,255,0.1); background: #1a2035; color: white; font-family: 'Poppins'; outline: none; }
+        .btn-export { background: #0984e3; color: white; border: none; padding: 8px 16px; border-radius: 6px; cursor: pointer; font-family: 'Poppins'; font-weight: bold; transition: 0.3s; box-shadow: 0 4px 15px rgba(9, 132, 227, 0.4); }
+        .btn-export:hover { background: #74b9ff; }
+        
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: rgba(0,0,0,0.1); border-radius: 10px; }
+        ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.1); border-radius: 10px; }
+        ::-webkit-scrollbar-thumb:hover { background: rgba(255,255,255,0.3); }
+        
+        .time-success { color: #55efc4; }
+        
+        td.actions-cell {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h2 style="margin: 0; color: #a29bfe;">👨‍💻 System Dashboard</h2>
+        <div style="display: flex; gap: 15px; align-items: center;">
+            <a href="/admin?role=student" class="btn-register">📸 Register Student</a>
+            <a href="/admin?role=faculty" class="btn-register" style="background: #a29bfe; color: #fff; box-shadow: 0 4px 15px rgba(162, 155, 254, 0.4);">👩‍🏫 Register Faculty</a>
+            <a href="/logout" class="btn-logout">🚪 Logout</a>
+        </div>
+    </div>
+
+    <div class="grid-container">
+        <!-- 1. Registered Students Panel (Top Left) -->
+        <div class="table-container">
+            <div class="panel-header">
+                <h3 class="panel-title">👥 Registered Students</h3>
+            </div>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Name</th>
+                        <th>Roll No</th>
+                        <th>Dept</th>
+                        <th>Email</th>
+                        <th>Phone</th>
+                        <th>Date Joined</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for student in students %}
+                    <tr id="student-row-{{ student.id }}">
+                        <td><strong>{{ student.name }}</strong></td>
+                        <td>{{ student.roll_number }}</td>
+                        <td>{{ student.department }}</td>
+                        <td style="color: #b2bec3;">{{ student.name.split(' ')[0].lower() }}@edu.in</td>
+                        <td style="color: #b2bec3;">+1 555-0100</td>
+                        <td style="color: #b2bec3;">2026-04-20</td>
+                        <td class="actions-cell">
+                            <button class="btn-delete" onclick="deleteStudent('{{ student.id }}', '{{ student.name }}')">Delete</button>
+                            <button class="btn-edit" onclick="toggleEditMode('{{ student.id }}', '{{ student.name }}')">Edit</button>
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="7" style="text-align: center; color: #b2bec3;">No students registered yet.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <!-- 3. Recent Student Attendance Panel (Top Right) -->
+        <div class="table-container">
+            <div class="panel-header">
+                <h3 class="panel-title" style="color: #55efc4;">📊 Recent Student Attendance</h3>
+                <div class="export-controls">
+                    <input type="date" id="export-date-student" class="date-input" value="{{ today_date }}">
+                    <button class="btn-export" onclick="exportCSV(this, 'export-date-student')">📥 Export CSV</button>
+                </div>
+            </div>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Student Name</th>
+                        <th>Date</th>
+                        <th>Time</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for record in student_records %}
+                    <tr>
+                        <td><strong>{{ record.name }}</strong></td>
+                        <td>{{ record.date }}</td>
+                        <td class="time-success">{{ record.time }}</td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="3" style="text-align: center; color: #b2bec3;">No attendance records found.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <!-- 2. Registered Faculty Panel (Bottom Left) -->
+        <div class="table-container">
+            <div class="panel-header">
+                <h3 class="panel-title">👤 Registered Faculty</h3>
+            </div>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Name</th>
+                        <th>Roll No</th>
+                        <th>Dept</th>
+                        <th>Email</th>
+                        <th>Phone</th>
+                        <th>Date Joined</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for fac in faculty %}
+                    <tr id="student-row-{{ fac.id }}">
+                        <td><strong>{{ fac.name }}</strong></td>
+                        <td>{{ fac.roll_number }}</td>
+                        <td>{{ fac.department }}</td>
+                        <td style="color: #b2bec3;">{{ fac.name.split(' ')[0].lower() }}@faculty.edu.in</td>
+                        <td style="color: #b2bec3;">+1 555-0199</td>
+                        <td style="color: #b2bec3;">2026-04-15</td>
+                        <td class="actions-cell">
+                            <button class="btn-delete" onclick="deleteStudent('{{ fac.id }}', '{{ fac.name }}')">Delete</button>
+                            <button class="btn-edit" onclick="toggleEditMode('{{ fac.id }}', '{{ fac.name }}')">Edit</button>
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="7" style="text-align: center; color: #b2bec3;">No faculty registered yet.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <!-- 4. Recent Faculty Attendance Panel (Bottom Right) -->
+        <div class="table-container">
+            <div class="panel-header">
+                <h3 class="panel-title" style="color: #55efc4;">📊 Recent Faculty Attendance</h3>
+                <div class="export-controls">
+                    <input type="date" id="export-date-faculty" class="date-input" value="{{ today_date }}">
+                    <button class="btn-export" onclick="exportCSV(this, 'export-date-faculty')">📥 Export CSV</button>
+                </div>
+            </div>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Faculty Name</th>
+                        <th>Date</th>
+                        <th>Time</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for record in faculty_records %}
+                    <tr>
+                        <td><strong>{{ record.name }}</strong></td>
+                        <td>{{ record.date }}</td>
+                        <td class="time-success">{{ record.time }}</td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="3" style="text-align: center; color: #b2bec3;">No attendance records found.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <script>
+        // Export CSV logic
+        function exportCSV(btnElement, inputId) {
+            const date = document.getElementById(inputId).value;
+            let url = '/export_attendance';
+            if (date) { url += `?date=${date}`; }
+            window.location.href = url;
+            
+            const originalText = btnElement.innerText;
+            btnElement.innerText = "✅ Downloaded!";
+            setTimeout(() => btnElement.innerText = originalText, 2000);
+        }
+
+        async function deleteStudent(studentId, studentName) {
+            if(!confirm(`Are you absolutely sure you want to delete ${studentName}? This will also delete their attendance records.`)) { return; }
+            try {
+                const response = await fetch(`/delete_student/${studentId}`, { method: 'POST' });
+                const result = await response.json();
+                if(response.ok) {
+                    alert(result.message);
+                    document.getElementById(`student-row-${studentId}`).remove();
+                } else {
+                    alert("Error: " + result.error);
+                }
+            } catch(e) {
+                alert("Connection Error while trying to delete.");
+            }
+        }
+
+        // --- INLINE EDITING LOGIC ---
+        const originalRowState = {}; // Cache to allow cancels
+
+        function toggleEditMode(id, nameFallback) {
+            const row = document.getElementById(`student-row-${id}`);
+            if(!row) return;
+            
+            row.classList.add('editing-row');
+            const cells = Array.from(row.querySelectorAll('td:not(:last-child)'));
+            
+            originalRowState[id] = [];
+            
+            cells.forEach((cell, index) => {
+                const text = cell.innerText.trim();
+                originalRowState[id].push(cell.innerHTML); // Cache HTML for cancellation
+                cell.innerHTML = `<input type="text" class="edit-input" value="${text}">`;
+            });
+
+            // Action Cell Transition
+            const actionCell = row.lastElementChild;
+            originalRowState[`${id}-actions`] = actionCell.innerHTML; // Cache original action buttons
+
+            // Swap out primary Actions
+            actionCell.innerHTML = `
+                <button class="btn-delete" onclick="deleteStudent('${id}', '${nameFallback}')">Delete</button>
+                <button class="btn-save" onclick="saveRow('${id}', '${nameFallback}')">Save</button>
+                <button class="btn-cancel" onclick="cancelEdit('${id}')">Cancel</button>
+            `;
+        }
+
+        function saveRow(id, nameFallback) {
+            const row = document.getElementById(`student-row-${id}`);
+            row.classList.remove('editing-row');
+
+            const inputs = row.querySelectorAll('.edit-input');
+            inputs.forEach((input, index) => {
+                const val = input.value;
+                if (index === 0) {
+                    input.parentElement.innerHTML = `<strong>${val}</strong>`; // Reapply string wrapping
+                } else {
+                    input.parentElement.innerText = val;
+                }
+                // Optional: For stylistic polish, you'd retain specific colors (like grayed out secondary columns) but skipping to keep innerText clean matches visual hierarchy.
+            });
+
+            // Restore action controls to original state structure, updating inner states!
+            const actionCell = row.lastElementChild;
+            actionCell.innerHTML = `
+                <button class="btn-delete" onclick="deleteStudent('${id}', '${nameFallback}')">Delete</button>
+                <button class="btn-edit" onclick="toggleEditMode('${id}', '${nameFallback}')">Edit</button>
+            `;
+            
+            // Clean Cache
+            delete originalRowState[id];
+            delete originalRowState[`${id}-actions`];
+        }
+
+        function cancelEdit(id) {
+            const row = document.getElementById(`student-row-${id}`);
+            row.classList.remove('editing-row');
+
+            // Restore original HTML
+            const cells = row.querySelectorAll('td:not(:last-child)');
+            cells.forEach((cell, index) => {
+                cell.innerHTML = originalRowState[id][index];
+            });
+
+            // Restore actions
+            const actionCell = row.lastElementChild;
+            actionCell.innerHTML = originalRowState[`${id}-actions`];
+            
+            delete originalRowState[id];
+            delete originalRowState[`${id}-actions`];
+        }
+    </script>
+</body>
+</html>
